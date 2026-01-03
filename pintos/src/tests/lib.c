@@ -4,10 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <syscall.h>
-
-const char *test_name;
 bool quiet = false;
-
+const char *test_name;
 static void
 vmsg (const char *format, va_list args, const char *suffix) 
 {
