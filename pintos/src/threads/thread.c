@@ -573,6 +573,7 @@ init_thread (struct thread *t, const char *name, int priority)
   sema_init(&t->s_wait, 0);
   t->is_wait = false;
   t->is_load = false;
+  t->is_user = false;
 }
 
 /* Allocates a SIZE-byte frame at the top of thread T's stack and
@@ -644,9 +645,15 @@ thread_schedule_tail (struct thread *prev)
   if (prev != NULL && prev->status == THREAD_DYING && prev != initial_thread) 
     {
       ASSERT (prev != cur);
-      // Ⓜ️Ⓜ️Ⓜ️Ⓜ️Ⓜ️ prev->is_wait가 true(부모가 wait 호출 후 설정)일 때만 해제
-      if (prev->is_wait == true)
-        palloc_free_page (prev);
+      if (prev->is_user)
+        {
+          /* Signal parent after the thread is fully dead. */
+          sema_up (&prev->s_wait);
+        }
+      else
+        {
+          palloc_free_page (prev);
+        }
     }
 }
 

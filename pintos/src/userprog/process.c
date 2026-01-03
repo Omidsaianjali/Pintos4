@@ -35,7 +35,13 @@ process_execute (const char *file_name)
   fn_copy = palloc_get_page(0);
   fn_parse = palloc_get_page(0);  // Ⓜ️Ⓜ️Ⓜ️Ⓜ️Ⓜ️ - 파싱용으로도 따로 만들어줘야함
   if (fn_copy == NULL || fn_parse == NULL)
-    return TID_ERROR;
+    {
+      if (fn_copy != NULL)
+        palloc_free_page (fn_copy);
+      if (fn_parse != NULL)
+        palloc_free_page (fn_parse);
+      return TID_ERROR;
+    }
 
   strlcpy(fn_copy, file_name, PGSIZE);
   strlcpy(fn_parse, file_name, PGSIZE);
@@ -62,6 +68,8 @@ start_process (void *file_name_)
   char *file_name = file_name_;
   struct intr_frame if_;
   bool success;
+
+  thread_current()->is_user = true;
 
   /* Initialize interrupt frame and load executable. */
   memset (&if_, 0, sizeof if_);
@@ -164,6 +172,7 @@ process_wait (tid_t child_tid UNUSED)
 
   int status = child->is_exit;        // 자식의 종료코드 획득
   list_remove(&child->child);         // child_list에서 제거
+  palloc_free_page (child);           // 자식 thread 구조체 정리
   return status;
 }
 
@@ -173,11 +182,6 @@ process_exit (void)
 {
   struct thread *cur = thread_current ();
   uint32_t *pd;
-
-  // Ⓜ️Ⓜ️Ⓜ️Ⓜ️Ⓜ️ - 자식 프로세스 종료를 기다리는 부모를 깨움
-  if (cur->parent != NULL) {
-    sema_up(&cur->s_wait);  // 부모가 wait() 중이면 깨워줌
-  }
 
   // Ⓜ️Ⓜ️Ⓜ️Ⓜ️Ⓜ️ - 현재 실행중인 파일에 다시 쓰기가 가능하도록 바꿔줌
   if(cur->cur_file) {

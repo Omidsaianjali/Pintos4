@@ -118,6 +118,8 @@ struct thread
    struct semaphore s_wait;  // wait()에서 부모가 자식의 종료를 대기
    bool is_wait;  // 중복 wait 호출 방지용 플래그
 
+   bool is_user;  // 사용자 프로세스 여부 (wait에서 수거)
+
    struct file *cur_file;  // 실행 중인 파일에 대한 포인터, 쓰기 방지
    // Ⓜ️Ⓜ️Ⓜ️Ⓜ️Ⓜ️
 
